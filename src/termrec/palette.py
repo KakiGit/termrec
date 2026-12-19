@@ -1,0 +1,27 @@
+"""Shared pastel palette for overlays and ribbons."""
+
+from __future__ import annotations
+
+Color = tuple[int, int, int]
+
+INK: Color = (0x4A, 0x3B, 0x5C)
+MUTED: Color = (0x7A, 0x6A, 0x91)
+PAPER: Color = (0xFF, 0xF8, 0xEB)
+CREAM: Color = (0xFF, 0xF4, 0xE6)
+NIGHT_BG: Color = (0x2B, 0x2E, 0x68)
+NIGHT_TEXT: Color = (0xD8, 0xD0, 0xFF)
+PLUM_VEIL: Color = (0x24, 0x1B, 0x38)
+
+PEACH: Color = (0xFF, 0xC4, 0x98)
+PINK: Color = (0xFF, 0x9E, 0xC4)
+LAVENDER: Color = (0xB8, 0xA7, 0xFF)
+TEAL: Color = (0x6E, 0xD2, 0xC0)
+GOLD: Color = (0xFF, 0xD8, 0x6B)
+AMBER: Color = (0xF5, 0xB9, 0x42)
+GREEN: Color = (0x74, 0xC9, 0x9B)
+BLUE: Color = (0x7A, 0xA2, 0xE8)
+STAGE_GEMS: list[Color] = [PEACH, PINK, LAVENDER, TEAL, GOLD, GREEN, BLUE]
+
+
+def mix(a: Color, b: Color, t: float) -> Color:
+    return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))  # type: ignore[return-value]

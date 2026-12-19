@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "termrec"
+version = "0.1.0"
+description = "Turn deterministic terminal-cell captures into polished looping GIFs."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "KakiGit" }]
+dependencies = [
+    "pillow>=10",
+    "numpy>=1.26",
+    "fonttools>=4.50",
+]
+
+[project.urls]
+Homepage = "https://github.com/KakiGit/termrec"
+Repository = "https://github.com/KakiGit/termrec"
+
+[project.scripts]
+termrec = "termrec.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+termrec = ["fonts/*"]
