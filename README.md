@@ -73,7 +73,7 @@ encode_gif(MyCompositor(capture), Path("demo.gif"))
 - **`CellRenderer`** — lossless half-block (`▀`) and HD 2×2 quadrant-block scenes plus JetBrains Mono with Noto symbol fallbacks; custom HUD glyphs for hearts, pips, and sparkles.
 - **`load_capture` / `BaseCompositor`** — validated capture loading, native `ImageLayer` compositing, and cached frame rasterization.
 - **`RibbonSpec` / `render_ribbon` / `make_schedule` / `draw_ribbon_frame`** — pre-rendered chapter pills with slide/fade timing.
-- **`encode_gif`** — two-pass `ffmpeg` palette generation with rectangle-diff frames and infinite looping.
+- **`encode_gif`** — two-pass `ffmpeg` palette generation with error-diffusion dithering (smooth gradients without banding), rectangle-diff frames, and infinite looping.
 - **`contact_sheet`** — quick QA storyboards from preview frames.
 - **Bundled fonts** — Pixelify Sans, JetBrains Mono, and Noto Sans Symbols/Symbols2 under the SIL Open Font License 1.1 (licenses sit next to each font).
 

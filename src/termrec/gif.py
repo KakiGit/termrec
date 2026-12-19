@@ -71,8 +71,8 @@ def encode_gif(comp: FrameSource, out: Path, max_colors: int = 256) -> None:
         raise SystemExit("ffmpeg is required to encode the GIF")
     filters = (
         f"[0:v]split[a][b];"
-        f"[a]palettegen=max_colors={max_colors}:stats_mode=diff:reserve_transparent=0[p];"
-        f"[b][p]paletteuse=dither=none:diff_mode=rectangle"
+        f"[a]palettegen=max_colors={max_colors}:stats_mode=full:reserve_transparent=0[p];"
+        f"[b][p]paletteuse=dither=floyd_steinberg:diff_mode=rectangle"
     )
     cmd = [
         ffmpeg,
