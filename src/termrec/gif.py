@@ -42,6 +42,16 @@ class BaseCompositor:
         if self._last_index == index and self._last_tui is not None:
             return self._last_tui.copy()
         tui = self.cells.render(self.frames[index], self.cols, self.rows)
+        for layer in self.capture.image_layers:
+            frame = layer.frame(index)
+            if frame is None:
+                continue
+            xy = layer.pixel_rect(self.capture.cell_w, self.capture.cell_h)
+            if layer.channels == 4:
+                overlay = Image.fromarray(frame, "RGBA")
+                tui.paste(overlay, xy, overlay)
+            else:
+                tui.paste(Image.fromarray(frame, "RGB"), xy)
         self._last_index = index
         self._last_tui = tui
         return tui.copy()

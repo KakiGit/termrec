@@ -19,6 +19,16 @@ A capture is a directory with two files:
 
 - **`manifest.json`** — `fps`, `cols`, `rows`, `cell_w`, `cell_h`, `frames`, and `marks` (`[{"name", "frame"}]` beat markers).
 - **`frames.bin`** — headerless cells in row-major order per frame. Each cell is 13 bytes: `ch: u32`, `fg: u32` (`0xRRGGBB`), `bg: u32` (`0xRRGGBB`), `bold: u8` (little-endian).
+- **Optional `image_layers`** — native-resolution pixel streams drawn over cell rectangles (for Kitty/GPU scenes that cells cannot represent):
+
+```json
+"image_layers": [
+  {"file": "scene.bin", "width": 1000, "height": 380, "channels": 3,
+   "frames": 160, "start": 0, "col": 0, "row": 1, "cols": 100, "rows": 19}
+]
+```
+
+  `scene.bin` holds `frames` raw RGB/RGBA frames. The pixel dimensions must match the declared cell rectangle at the capture cell size (no implicit resampling). termrec validates the stream, composites it into `BaseCompositor.base()`, previews, and GIF output automatically.
 
 A 100 × 21 cell capture at 10 × 20 px per cell becomes a 1000 × 420 image.
 
@@ -61,7 +71,7 @@ encode_gif(MyCompositor(capture), Path("demo.gif"))
 ### What's included
 
 - **`CellRenderer`** — lossless half-block (`▀`) and HD 2×2 quadrant-block scenes plus JetBrains Mono with Noto symbol fallbacks; custom HUD glyphs for hearts, pips, and sparkles.
-- **`load_capture` / `BaseCompositor`** — validated capture loading and cached frame rasterization.
+- **`load_capture` / `BaseCompositor`** — validated capture loading, native `ImageLayer` compositing, and cached frame rasterization.
 - **`RibbonSpec` / `render_ribbon` / `make_schedule` / `draw_ribbon_frame`** — pre-rendered chapter pills with slide/fade timing.
 - **`encode_gif`** — two-pass `ffmpeg` palette generation with rectangle-diff frames and infinite looping.
 - **`contact_sheet`** — quick QA storyboards from preview frames.

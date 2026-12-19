@@ -79,6 +79,74 @@ class CaptureTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 termrec.load_capture(frame_dir)
 
+    def test_image_layer_composites_over_cell_rectangle(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            frame_dir = Path(tmp)
+            write_capture(frame_dir, frames=3, cols=4, rows=2)
+            layer = np.zeros((2, 20, 20, 3), dtype=np.uint8)
+            layer[0] = (10, 20, 30)
+            layer[1] = (40, 50, 60)
+            layer.tofile(frame_dir / "scene.bin")
+            manifest = json.loads((frame_dir / "manifest.json").read_text())
+            manifest["image_layers"] = [
+                {
+                    "file": "scene.bin",
+                    "width": 20,
+                    "height": 20,
+                    "channels": 3,
+                    "frames": 2,
+                    "start": 1,
+                    "col": 1,
+                    "row": 0,
+                    "cols": 2,
+                    "rows": 1,
+                }
+            ]
+            (frame_dir / "manifest.json").write_text(json.dumps(manifest))
+
+            capture = termrec.load_capture(frame_dir)
+            self.assertEqual(len(capture.image_layers), 1)
+            comp = termrec.BaseCompositor(capture)
+            # Before the layer starts, the cell background shows through.
+            self.assertEqual(comp.base(0).getpixel((15, 5)), (0x10, 0x20, 0x30))
+            # During the layer's frame range it replaces that cell rectangle.
+            self.assertEqual(comp.base(1).getpixel((10, 0)), (10, 20, 30))
+            self.assertEqual(comp.base(1).getpixel((29, 19)), (10, 20, 30))
+            self.assertEqual(comp.base(1).getpixel((9, 0)), (0x10, 0x20, 0x30))
+            self.assertEqual(comp.base(2).getpixel((15, 5)), (40, 50, 60))
+
+    def test_image_layer_alpha_and_validation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            frame_dir = Path(tmp)
+            write_capture(frame_dir, frames=2, cols=4, rows=2)
+            layer = np.full((1, 20, 20, 4), 255, dtype=np.uint8)
+            layer[0, :, :, :3] = (200, 100, 50)
+            layer[0, :, :, 3] = 0  # fully transparent: cells stay visible
+            layer.tofile(frame_dir / "overlay.bin")
+            manifest = json.loads((frame_dir / "manifest.json").read_text())
+            manifest["image_layers"] = [
+                {
+                    "file": "overlay.bin",
+                    "width": 20,
+                    "height": 20,
+                    "channels": 4,
+                    "frames": 1,
+                    "col": 1,
+                    "row": 0,
+                    "cols": 2,
+                    "rows": 1,
+                }
+            ]
+            (frame_dir / "manifest.json").write_text(json.dumps(manifest))
+            comp = termrec.BaseCompositor(termrec.load_capture(frame_dir))
+            self.assertEqual(comp.base(0).getpixel((15, 5)), (0x10, 0x20, 0x30))
+
+            # Wrong pixel size is rejected instead of silently resampling.
+            manifest["image_layers"][0]["width"] = 10
+            (frame_dir / "manifest.json").write_text(json.dumps(manifest))
+            with self.assertRaises(ValueError):
+                termrec.load_capture(frame_dir)
+
     def test_ribbon_art_is_rendered(self) -> None:
         spec = termrec.RibbonSpec("Title", "Detail", (0xFF, 0xD8, 0x6B))
         art = termrec.render_ribbon(spec)

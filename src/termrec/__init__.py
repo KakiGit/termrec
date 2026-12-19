@@ -1,7 +1,7 @@
 """Termrec: deterministic terminal-cell captures to polished looping GIFs."""
 
 from .cells import CellRenderer
-from .frames import Capture, load_capture
+from .frames import Capture, ImageLayer, load_capture
 from .gif import BaseCompositor, contact_sheet, encode_gif
 from .overlays import (
     RibbonArt,
@@ -16,6 +16,7 @@ from .overlays import (
 __all__ = [
     "BaseCompositor",
     "Capture",
+    "ImageLayer",
     "CellRenderer",
     "RibbonArt",
     "RibbonSpec",
