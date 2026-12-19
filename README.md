@@ -60,7 +60,7 @@ encode_gif(MyCompositor(capture), Path("demo.gif"))
 
 ### What's included
 
-- **`CellRenderer`** — lossless half-block scenes (`▀`) plus JetBrains Mono with Noto symbol fallbacks; custom HUD glyphs for hearts, pips, and sparkles.
+- **`CellRenderer`** — lossless half-block (`▀`) and HD 2×2 quadrant-block scenes plus JetBrains Mono with Noto symbol fallbacks; custom HUD glyphs for hearts, pips, and sparkles.
 - **`load_capture` / `BaseCompositor`** — validated capture loading and cached frame rasterization.
 - **`RibbonSpec` / `render_ribbon` / `make_schedule` / `draw_ribbon_frame`** — pre-rendered chapter pills with slide/fade timing.
 - **`encode_gif`** — two-pass `ffmpeg` palette generation with rectangle-diff frames and infinite looping.

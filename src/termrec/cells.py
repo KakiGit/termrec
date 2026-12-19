@@ -1,7 +1,8 @@
 """TUI cell rasterizer for termrec.
 
-Half-block cells (`▀`) become exact colour halves so pixel scenes stay
-lossless; all other glyphs use bundled JetBrains Mono and Noto fallbacks.
+Half-block (`▀`) and quadrant-block cells become exact colour tiles so pixel
+scenes stay lossless; all other glyphs use bundled JetBrains Mono and Noto
+fallbacks.
 """
 
 from __future__ import annotations
@@ -20,12 +21,21 @@ from .fonts import (
     load_var,
 )
 
+# Quadrant-block masks match Termforge's HD 2×2 presenter: bit 0 is the
+# top-left pixel, then top-right, bottom-left and bottom-right. Foreground
+# paints the set bits, background paints the rest.
+QUADRANT_GLYPHS = " ▘▝▀▖▌▞▛▗▚▐▜▄▙▟█"
+QUADRANT_MASKS = {
+    ord(ch): mask for mask, ch in enumerate(QUADRANT_GLYPHS) if mask != 0
+}
+
 
 class CellRenderer:
     """Rasterize the game's 100x21 cell grid at 10x20 px per cell.
 
-    Half-block cells (`▀`) are drawn as exact rectangles, so the pixel scene is
-    lossless. Everything else uses JetBrains Mono with symbol fallbacks.
+    Half-block and quadrant-block cells are drawn as exact rectangles, so the
+    pixel scene is lossless. Everything else uses JetBrains Mono with symbol
+    fallbacks.
     """
 
     SS = 2
@@ -192,14 +202,30 @@ class CellRenderer:
 
         fg_rgb = rgb(fg)
         bg_rgb = rgb(bg)
-        half = chs == 0x2580  # '▀'
-        top_cells = np.where(half[..., None], fg_rgb, bg_rgb)
-        hh = ch // 2
-        top = np.repeat(np.repeat(top_cells, hh, axis=0), cw, axis=1)
-        top = top.reshape(rows, hh, cols * cw, 3)
-        bot = np.repeat(np.repeat(bg_rgb, hh, axis=0), cw, axis=1)
-        bot = bot.reshape(rows, hh, cols * cw, 3)
-        pixels = np.stack([top, bot], axis=1).reshape(rows * ch, cols * cw, 3)
+        masks = np.zeros(chs.shape, dtype=np.int16)
+        for cp, mask in QUADRANT_MASKS.items():
+            masks[chs == cp] = mask
+        # Build the exact 2x2 colour tile for every cell, then assemble the
+        # four quadrants row-major so both half- and quadrant-block captures
+        # rasterize without any font anti-aliasing.
+        quadrants = [
+            np.where(((masks & (1 << bit)) != 0)[..., None], fg_rgb, bg_rgb)
+            for bit in range(4)
+        ]
+        tl, tr, bl, br = quadrants
+        left_w, right_w = cw // 2, cw - cw // 2
+        top_h, bottom_h = ch // 2, ch - ch // 2
+
+        def horizontal_pair(left: np.ndarray, right: np.ndarray) -> np.ndarray:
+            left = np.repeat(left, left_w, axis=1).reshape(rows, cols, left_w, 3)
+            right = np.repeat(right, right_w, axis=1).reshape(rows, cols, right_w, 3)
+            return np.concatenate([left, right], axis=2).reshape(rows, cols * cw, 3)
+
+        top_cells = horizontal_pair(tl, tr)
+        bot_cells = horizontal_pair(bl, br)
+        top = np.repeat(top_cells, top_h, axis=0).reshape(rows, top_h, cols * cw, 3)
+        bot = np.repeat(bot_cells, bottom_h, axis=0).reshape(rows, bottom_h, cols * cw, 3)
+        pixels = np.concatenate([top, bot], axis=1).reshape(rows * ch, cols * cw, 3)
         image = Image.fromarray(pixels, "RGB")
         draw_paste = image.paste
         for y in range(rows):
@@ -207,7 +233,7 @@ class CellRenderer:
             row_bold = frame["bold"][y]
             for x in range(cols):
                 cp = int(row_ch[x])
-                if cp == 32 or cp == 0x2580:
+                if cp == 32 or cp in QUADRANT_MASKS:
                     continue
                 c = chr(cp)
                 m = self.mask(c, bool(row_bold[x]))

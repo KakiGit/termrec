@@ -53,6 +53,23 @@ class CaptureTests(unittest.TestCase):
             self.assertEqual(image.getpixel((2, 22)), (0xFF, 0x9E, 0xC4))
             self.assertEqual(image.getpixel((2, 38)), (0x6E, 0xD2, 0xC0))
 
+    def test_quadrant_block_cells_are_lossless(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            frame_dir = Path(tmp)
+            write_capture(frame_dir)
+            capture = termrec.load_capture(frame_dir)
+            # Reuse the upper row cell as a diagonal quadrant block:
+            # top-left + bottom-right = foreground, the other two = background.
+            capture.frames[0, 0, 0]["ch"] = ord("▚")
+            capture.frames[0, 0, 0]["fg"] = 0xFF9EC4
+            capture.frames[0, 0, 0]["bg"] = 0x102030
+            image = termrec.CellRenderer(10, 20).render(capture.frames[0], 4, 2)
+            # Cell (0, 0) occupies x=0..9, y=0..19 with 5x10 quadrants.
+            self.assertEqual(image.getpixel((2, 2)), (0xFF, 0x9E, 0xC4))
+            self.assertEqual(image.getpixel((7, 2)), (0x10, 0x20, 0x30))
+            self.assertEqual(image.getpixel((2, 12)), (0x10, 0x20, 0x30))
+            self.assertEqual(image.getpixel((7, 12)), (0xFF, 0x9E, 0xC4))
+
     def test_rejects_truncated_frames(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             frame_dir = Path(tmp)
