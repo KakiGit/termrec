@@ -63,7 +63,17 @@ class BaseCompositor:
         return self.compose(index).tobytes()
 
 
-def encode_gif(comp: FrameSource, out: Path, max_colors: int = 256) -> None:
+DITHER_MODES = ("none", "bayer", "heckbert", "floyd_steinberg", "atkinson")
+
+
+def encode_gif(
+    comp: FrameSource,
+    out: Path,
+    max_colors: int = 256,
+    dither: str = "floyd_steinberg",
+) -> None:
+    if dither not in DITHER_MODES:
+        raise ValueError(f"unsupported dither mode {dither!r}; choose from {', '.join(DITHER_MODES)}")
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     ffmpeg = shutil.which("ffmpeg")
@@ -72,7 +82,7 @@ def encode_gif(comp: FrameSource, out: Path, max_colors: int = 256) -> None:
     filters = (
         f"[0:v]split[a][b];"
         f"[a]palettegen=max_colors={max_colors}:stats_mode=full:reserve_transparent=0[p];"
-        f"[b][p]paletteuse=dither=floyd_steinberg:diff_mode=rectangle"
+        f"[b][p]paletteuse=dither={dither}:diff_mode=rectangle"
     )
     cmd = [
         ffmpeg,

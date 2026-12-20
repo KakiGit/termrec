@@ -6,7 +6,7 @@ import argparse
 from pathlib import Path
 
 from .frames import load_capture
-from .gif import BaseCompositor, contact_sheet, encode_gif
+from .gif import DITHER_MODES, BaseCompositor, contact_sheet, encode_gif
 
 
 def render_command(args: argparse.Namespace) -> int:
@@ -31,7 +31,7 @@ def render_command(args: argparse.Namespace) -> int:
         print(f"previews: {len(paths)} frames + contact-sheet.png in {args.preview_dir}")
     if args.preview:
         return 0
-    encode_gif(comp, args.out, args.max_colors)
+    encode_gif(comp, args.out, args.max_colors, args.dither)
     size_mb = args.out.stat().st_size / (1024 * 1024)
     print(f"wrote {args.out} ({size_mb:.2f} MiB)")
     return 0
@@ -47,6 +47,7 @@ def build_parser() -> argparse.ArgumentParser:
     render.add_argument("frames_dir", type=Path)
     render.add_argument("-o", "--out", type=Path, default=Path("termrec.gif"))
     render.add_argument("--max-colors", type=int, default=256)
+    render.add_argument("--dither", choices=DITHER_MODES, default="floyd_steinberg")
     render.add_argument("--preview-dir", type=Path)
     render.add_argument("--preview-frames", type=int, default=6)
     render.add_argument("--preview", action="store_true", help="save previews only; skip GIF encode")

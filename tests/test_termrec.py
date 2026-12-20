@@ -153,6 +153,14 @@ class CaptureTests(unittest.TestCase):
         self.assertGreater(art.image.width, 100)
         self.assertGreater(art.image.height, 40)
 
+    def test_encode_gif_rejects_unknown_dither(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            frame_dir = Path(tmp)
+            write_capture(frame_dir)
+            comp = termrec.BaseCompositor(termrec.load_capture(frame_dir))
+            with self.assertRaises(ValueError):
+                termrec.encode_gif(comp, frame_dir / "out.gif", dither="bogus")
+
 
 if __name__ == "__main__":
     unittest.main()
